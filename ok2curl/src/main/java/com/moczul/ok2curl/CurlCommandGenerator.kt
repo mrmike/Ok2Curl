@@ -53,7 +53,7 @@ class CurlCommandGenerator(private val configuration: Configuration) {
         } else {
             body.writeTo(sink)
         }
-        FORMAT_BODY.format(sink.readString(charset))
+        FORMAT_BODY.format(sink.readString(charset).escapeForSingleQuotes())
     } catch (e: IOException) {
         "Error while reading body: $e"
     }
@@ -63,7 +63,12 @@ class CurlCommandGenerator(private val configuration: Configuration) {
             .map { Header(name = it.first, value = it.second) }
             .mapNotNull { header -> modifyHeader(header) }
             .applyContentTypeHeader(body)
-            .map { header -> FORMAT_HEADER.format(header.name, header.value) }
+            .map { header ->
+                FORMAT_HEADER.format(
+                    header.name.escapeForDoubleQuotes(),
+                    header.value.escapeForDoubleQuotes()
+                )
+            }
     }
 
 
@@ -82,7 +87,30 @@ class CurlCommandGenerator(private val configuration: Configuration) {
 
     private fun generateFlags(): List<String> = configuration.flags.list()
 
-    private fun generateUrl(url: HttpUrl): List<String> = listOf(FORMAT_URL.format(url.toString()))
+    private fun generateUrl(url: HttpUrl): List<String> =
+        listOf(FORMAT_URL.format(url.toString().escapeForDoubleQuotes()))
+
+    /**
+     * Escapes a value that will be wrapped in single quotes. A single quote cannot be escaped
+     * inside a single quoted shell string, so the string is closed, a quoted quote is emitted and
+     * the string is reopened. Nothing else needs escaping: inside single quotes every other
+     * character, backslash included, is literal.
+     *
+     * Without this, a body containing an apostrophe - for instance the Dutch place name
+     * 's-Hertogenbosch - closes the string early and the generated command cannot be run.
+     */
+    private fun String.escapeForSingleQuotes(): String = replace("'", "'\\''")
+
+    /**
+     * Escapes a value that will be wrapped in double quotes, where the shell still expands
+     * variables, command substitutions and backslash sequences. Backslash goes first so the
+     * backslashes added for the other characters are not doubled.
+     */
+    private fun String.escapeForDoubleQuotes(): String = this
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+        .replace("$", "\\$")
+        .replace("`", "\\`")
 
     private fun getCharset(mediaType: MediaType?): Charset {
         val default = Charset.defaultCharset()
