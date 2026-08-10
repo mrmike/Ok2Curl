@@ -2,6 +2,7 @@ package com.moczul.ok2curl
 
 import okhttp3.CacheControl
 import okhttp3.FormBody
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -193,6 +194,62 @@ class CurlCommandGeneratorTest {
 
         // then
         assertEquals("curl -X POST \"https://github.com/\"", command)
+    }
+
+    @Test
+    fun `should escape single quote in body so the command stays quoted`() {
+        // given
+        val curlGenerator = CurlCommandGenerator(configuration)
+        val json = """{"name":"'s-Hertogenbosch"}"""
+        val request: Request = Request.Builder()
+            .url("http://example.com/")
+            .post(json.toRequestBody("application/json".toMediaType()))
+            .build()
+
+        // when
+        val command = curlGenerator.generate(request)
+
+        // then
+        assertEquals(
+            "curl -X POST -H \"Content-Type:application/json; charset=utf-8\" " +
+                "-d '{\"name\":\"'\\''s-Hertogenbosch\"}' \"http://example.com/\"",
+            command
+        )
+    }
+
+    @Test
+    fun `should escape double quote in header value`() {
+        // given
+        val curlGenerator = CurlCommandGenerator(configuration)
+        val request: Request = Request.Builder()
+            .url("http://example.com/")
+            .header("If-Match", "\"etag-1\"")
+            .build()
+
+        // when
+        val command = curlGenerator.generate(request)
+
+        // then
+        assertEquals("curl -X GET -H \"If-Match:\\\"etag-1\\\"\" \"http://example.com/\"", command)
+    }
+
+    @Test
+    fun `should escape dollar sign in header value`() {
+        // given
+        val curlGenerator = CurlCommandGenerator(configuration)
+        val request: Request = Request.Builder()
+            .url("http://example.com/")
+            .header("Authorization", "Basic \$HOME")
+            .build()
+
+        // when
+        val command = curlGenerator.generate(request)
+
+        // then
+        assertEquals(
+            "curl -X GET -H \"Authorization:Basic \\\$HOME\" \"http://example.com/\"",
+            command
+        )
     }
 
     private companion object {
