@@ -1,9 +1,8 @@
 package com.moczul.ok2curl
 
-import org.hamcrest.CoreMatchers.`is`
-import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 class FlagsTest {
 
@@ -12,8 +11,8 @@ class FlagsTest {
         // when
         val flags = Flags.builder().build()
 
-        // when
-        assertThat(flags.list().size, `is`(0))
+        // then
+        assertTrue(flags.list().isEmpty())
     }
 
     @Test

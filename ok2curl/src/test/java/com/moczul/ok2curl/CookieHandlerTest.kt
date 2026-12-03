@@ -1,6 +1,8 @@
 package com.moczul.ok2curl
 
 import com.moczul.ok2curl.logger.Logger
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
@@ -9,34 +11,38 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
 import okio.BufferedSink
-import org.junit.After
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.ArgumentMatchers.contains
-import org.mockito.Mockito.mock
+import org.mockito.Mock
 import org.mockito.Mockito.verify
+import org.mockito.junit.jupiter.MockitoExtension
 import java.io.IOException
 
+@ExtendWith(MockitoExtension::class)
 class CookieHandlerTest {
 
-    private val logger: Logger = mock(Logger::class.java)
+    @Mock
+    private lateinit var logger: Logger
+
     private lateinit var server: MockWebServer
     private lateinit var url: String
 
-    @Before
+    @BeforeEach
     fun setUpOkHttp() {
         server = MockWebServer()
         server.start()
-        server.enqueue(MockResponse().setBody("ok"))
+        server.enqueue(MockResponse.Builder().body("ok").build())
         url = server.url("/test").toString()
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
-        server.shutdown()
+        server.close()
     }
 
     @Test
@@ -58,8 +64,8 @@ class CookieHandlerTest {
 
         // when
         try {
-            okHttpClient.newCall(request).execute()
-        } catch (ignore: IOException) {
+            okHttpClient.newCall(request).execute().close()
+        } catch (_: IOException) {
         }
 
         // then
@@ -76,11 +82,27 @@ class CookieHandlerTest {
             .build()
 
         // when
-        okHttpClient.newCall(request).execute()
+        okHttpClient.newCall(request).execute().close()
 
         // then
         val expectedCurl = String.format("curl -X GET \"%s\"", url)
         verify(logger).log(expectedCurl)
+    }
+
+    @Test
+    fun `should intercept request with SAM logger`() {
+        // given
+        var loggedCurl: String? = null
+        val request: Request = Request.Builder().url(url).build()
+        val okHttpClient = OkHttpClient.Builder()
+            .addInterceptor(CurlInterceptor { message -> loggedCurl = message })
+            .build()
+
+        // when
+        okHttpClient.newCall(request).execute().close()
+
+        // then
+        assertEquals("curl -X GET \"$url\"", loggedCurl)
     }
 
     @Test
@@ -93,7 +115,7 @@ class CookieHandlerTest {
             .build()
 
         // when
-        okHttpClient.newCall(request).execute()
+        okHttpClient.newCall(request).execute().close()
 
         // then
         verify(logger).log(contains("-H \"Cookie:foo=bar; banana=rama\""))
@@ -117,4 +139,4 @@ class CookieHandlerTest {
             }
         }
     }
-} 
+}

@@ -1,13 +1,12 @@
 package com.moczul.ok2curl.util
 
-
 import com.moczul.ok2curl.Configuration
 import com.moczul.ok2curl.CurlCommandGenerator
 import com.moczul.ok2curl.Header
 import com.moczul.ok2curl.modifier.HeaderModifier
 import okhttp3.Request
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
 class HeaderModifierTest {
     private val cookieHeaderModifier: HeaderModifier = object : HeaderModifier {
@@ -45,7 +44,7 @@ class HeaderModifierTest {
         // then
         assertEquals(
             "curl -X GET -H \"Cookie:modifiedCookieValue\" \"http://example.com/\"",
-            command
+            command,
         )
     }
 
@@ -65,7 +64,7 @@ class HeaderModifierTest {
         // then
         assertEquals(
             "curl -X GET -H \"Accept:application/json\" \"http://example.com/\"",
-            command
+            command,
         )
     }
 
@@ -84,6 +83,6 @@ class HeaderModifierTest {
         val command = curlGenerator.generate(request)
 
         // then
-        assertEquals(command, "curl -X GET \"http://example.com/\"", command)
+        assertEquals("curl -X GET \"http://example.com/\"", command)
     }
-} 
+}

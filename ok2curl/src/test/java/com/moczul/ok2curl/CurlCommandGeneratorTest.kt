@@ -4,10 +4,9 @@ import okhttp3.CacheControl
 import okhttp3.FormBody
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 import java.util.concurrent.TimeUnit
-
 
 class CurlCommandGeneratorTest {
 
@@ -57,7 +56,7 @@ class CurlCommandGeneratorTest {
         // then
         assertEquals(
             "curl -X GET -H \"Cache-Control:max-age=86400, only-if-cached\" \"http://example.com/\"",
-            command
+            command,
         )
     }
 
@@ -77,6 +76,25 @@ class CurlCommandGeneratorTest {
     }
 
     @Test
+    fun `should not duplicate content-type header when present with different casing`() {
+        // given
+        val curlGenerator = CurlCommandGenerator(configuration)
+        val request: Request = Request.Builder()
+            .url("http://example.com/")
+            .header("content-type", "application/x-www-form-urlencoded")
+            .post(body())
+            .build()
+
+        // when
+        val command = curlGenerator.generate(request)
+
+        // then
+        val expected =
+            "curl -X POST -H \"content-type:application/x-www-form-urlencoded\" -d 'key1=value1' \"http://example.com/\""
+        assertEquals(expected, command)
+    }
+
+    @Test
     fun postRequestBodyWithNullMediaType() {
         // given
         val curlGenerator = CurlCommandGenerator(configuration)
@@ -92,7 +110,7 @@ class CurlCommandGeneratorTest {
     }
 
     @Test
-    fun `should generate GET command with mutli-value header`() {
+    fun `should generate GET command with multi-value header`() {
         // given
         val curlGenerator = CurlCommandGenerator(configuration)
         val request: Request = Request.Builder()
@@ -104,10 +122,10 @@ class CurlCommandGeneratorTest {
         // when
         val command = curlGenerator.generate(request)
 
-        // when
+        // then
         assertEquals(
             "curl -X GET -H \"Cookie:FIRST=foo\" -H \"Cookie:SECOND=bar\" \"http://example.com/\"",
-            command
+            command,
         )
     }
 
@@ -135,7 +153,7 @@ class CurlCommandGeneratorTest {
         // when
         val command = curlGenerator.generate(request)
 
-        // †hen
+        // then
         assertEquals("curl --connect-timeout 120 -X GET \"http://example.com/\"", command)
     }
 
@@ -160,8 +178,8 @@ class CurlCommandGeneratorTest {
             components = listOf(
                 CommandComponent.Curl,
                 CommandComponent.Method,
-                CommandComponent.Url
-            )
+                CommandComponent.Url,
+            ),
         )
         val curlGenerator = CurlCommandGenerator(simpleConfig)
         val request: Request = Request.Builder()
