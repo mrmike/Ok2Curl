@@ -5,6 +5,10 @@ import android.util.Log
 import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.Toolbar
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.moczul.ok2curl.Configuration
 import com.moczul.ok2curl.CurlCommandGenerator
 import com.moczul.ok2curl.CurlInterceptor
@@ -38,6 +42,31 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        val toolbar = findViewById<Toolbar>(R.id.toolbar)
+        setSupportActionBar(toolbar)
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+
+        val content = findViewById<View>(R.id.content)
+        val initialLeft = content.paddingLeft
+        val initialTop = content.paddingTop
+        val initialRight = content.paddingRight
+        val initialBottom = content.paddingBottom
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { _, windowInsets ->
+            val bars = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
+            toolbar.setPadding(bars.left, bars.top, bars.right, 0)
+            content.setPadding(
+                initialLeft + bars.left,
+                initialTop,
+                initialRight + bars.right,
+                initialBottom + bars.bottom,
+            )
+            windowInsets
+        }
+
         curlLog = findViewById(R.id.curl_log)
 
         findViewById<View>(R.id.get_request).setOnClickListener {
