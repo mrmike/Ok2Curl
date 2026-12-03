@@ -91,7 +91,7 @@ class CurlCommandGenerator(private val configuration: Configuration) {
 
 
     private fun List<Header>.applyContentTypeHeader(body: RequestBody?): List<Header> {
-        val contentTypeHeader = find { it.name.equals(CONTENT_TYPE, ignoreCase = false) }
+        val contentTypeHeader = find { it.name.equals(CONTENT_TYPE, ignoreCase = true) }
         val contentType = body?.contentType()?.toString()
 
         return if (contentTypeHeader == null && contentType != null) {

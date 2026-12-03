@@ -12,7 +12,7 @@ internal class LimitedSink(limited: Buffer, limit: Long) : Sink {
     private var total: Long
 
     init {
-        require(limit > 0) { "limit has to be grater than 0" }
+        require(limit > 0) { "limit has to be greater than 0" }
         this.limited = limited
         this.total = limit
     }

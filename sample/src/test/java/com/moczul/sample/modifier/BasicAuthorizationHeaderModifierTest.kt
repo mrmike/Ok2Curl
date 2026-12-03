@@ -1,43 +1,36 @@
 package com.moczul.sample.modifier
 
 import com.moczul.ok2curl.Header
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.mockito.InjectMocks
-import org.mockito.Mock
-import org.mockito.Mockito.`when`
-import org.mockito.junit.MockitoJUnitRunner
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
-@RunWith(MockitoJUnitRunner::class)
 class BasicAuthorizationHeaderModifierTest {
 
-    @Mock
-    private lateinit var base64Decoder: Base64Decoder
+    private val base64Decoder = Base64Decoder { encoded ->
+        assertEquals("bWFjaWVrOnRham5laGFzbG8xMjM=", encoded)
+        "maciej:tajnehaslo123"
+    }
 
-    @InjectMocks
-    private lateinit var headerModifier: BasicAuthorizationHeaderModifier
-
+    private val headerModifier = BasicAuthorizationHeaderModifier(base64Decoder)
 
     @Test
-    fun basicAuthorizationHeader_shouldMatch_modifier() {
+    fun `basic authorization header should match modifier`() {
         val header = Header("Authorization", "Basic bWFjaWVrOnRham5laGFzbG8xMjM=")
 
         assertTrue(headerModifier.matches(header))
     }
 
     @Test
-    fun nonBasicAuthorizationHeader_shouldNotMatch_modifier() {
+    fun `non basic authorization header should not match modifier`() {
         val header = Header("Authorization", "Non basic header value")
 
         assertFalse(headerModifier.matches(header))
     }
 
     @Test
-    fun modifier_shouldReturnHeader_withDecodedValue() {
-        `when`(base64Decoder.decode("bWFjaWVrOnRham5laGFzbG8xMjM=")).thenReturn("maciej:tajnehaslo123")
+    fun `modifier should return header with decoded value`() {
         val header = Header("Authorization", "Basic bWFjaWVrOnRham5laGFzbG8xMjM=")
 
         val modifiedHeader = headerModifier.modify(header)

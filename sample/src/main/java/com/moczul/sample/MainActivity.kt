@@ -1,19 +1,39 @@
 package com.moczul.sample
 
-import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.moczul.ok2curl.Configuration
 import com.moczul.ok2curl.CurlCommandGenerator
-import com.moczul.ok2curl.modifier.HeaderModifier
-import com.moczul.sample.modifier.Base64Decoder
+import com.moczul.ok2curl.CurlInterceptor
+import com.moczul.sample.modifier.AndroidBase64Decoder
 import com.moczul.sample.modifier.BasicAuthorizationHeaderModifier
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.OkHttpClient
+import okhttp3.Response
+import java.io.IOException
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var curlLog: TextView
+
+    private val configuration = Configuration(
+        headerModifiers = listOf(BasicAuthorizationHeaderModifier(AndroidBase64Decoder())),
+    )
+
+    private val commandGenerator = CurlCommandGenerator(configuration)
+
+    private val client: OkHttpClient by lazy {
+        val curlInterceptor = CurlInterceptor(configuration) { message ->
+            Log.v(TAG, message)
+        }
+        OkHttpClient.Builder()
+            .addInterceptor(curlInterceptor)
+            .build()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,22 +54,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun performRequest(type: String) {
-        sendRequest(type)
-        displayCurlLog(type)
+        val request = RequestFactory.getRequest(type)
+        curlLog.text = commandGenerator.generate(request)
+
+        // Executed asynchronously so CurlInterceptor logs the request via logcat
+        client.newCall(request).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                Log.w(TAG, "Sample request failed", e)
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                response.close()
+            }
+        })
     }
 
-    private fun sendRequest(type: String) {
-        val intent = Intent(this, RequestService::class.java)
-        intent.putExtra(RequestService.REQUEST_TYPE, type)
-        startService(intent)
+    companion object {
+        private const val TAG = "Ok2Curl"
     }
-
-    private fun displayCurlLog(type: String) {
-        val modifier = BasicAuthorizationHeaderModifier(Base64Decoder())
-        val modifiers: List<HeaderModifier> = listOf(modifier)
-        val commandGenerator = CurlCommandGenerator(Configuration(modifiers))
-        val curl: String = commandGenerator.generate(RequestFactory.getRequest(type))
-        curlLog.text = curl
-    }
-
 }

@@ -4,10 +4,14 @@ import com.moczul.ok2curl.logger.Logger
 import okhttp3.Interceptor
 import okhttp3.Response
 
-class CurlInterceptor @JvmOverloads constructor(
+class CurlInterceptor(
     private val logger: Logger,
-    configuration: Configuration = Configuration()
+    configuration: Configuration,
 ) : Interceptor {
+
+    constructor(logger: Logger) : this(logger, Configuration())
+
+    constructor(configuration: Configuration, logger: Logger) : this(logger, configuration)
 
     private val curlGenerator = CurlCommandGenerator(configuration)
 

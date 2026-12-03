@@ -1,5 +1,7 @@
 name: Deploy version to Maven Central
-on: workflow_dispatch
+
+on:
+  workflow_dispatch:
 
 jobs:
   build_and_deploy_library:
@@ -7,22 +9,25 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v6
 
-      - name: Set up JDK 11
-        uses: actions/setup-java@v1
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
         with:
-          java-version: '11'
+          distribution: 'temurin'
+          java-version: '21'
 
-      - name: Build Ok2Curl
-        run: ./gradlew clean ok2curl:build
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
 
-      - name: Publish release to Sonatype Repository
-        run: ./gradlew ok2curl:publishReleasePublicationToSonatypeRepository
+      - name: Verify Ok2Curl
+        run: ./gradlew :ok2curl:check
+
+      - name: Publish release to Maven Central Portal
+        run: ./gradlew :ok2curl:publishToMavenCentral --no-configuration-cache
         env:
-          OSSRH_USERNAME: ${{ secrets.OSSRH_USERNAME }}
-          OSSRH_PASSWORD: ${{ secrets.OSSRH_PASSWORD }}
-          SONATYPE_STAGING_PROFILE_ID: ${{ secrets.SONATYPE_STAGING_PROFILE_ID }}
-          SIGNING_KEY_ID: ${{ secrets.SIGNING_KEY_ID }}
-          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
-          SIGNING_GPG_KEY: ${{ secrets.SIGNING_GPG_KEY }}
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_KEY_ID }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_GPG_KEY }}
