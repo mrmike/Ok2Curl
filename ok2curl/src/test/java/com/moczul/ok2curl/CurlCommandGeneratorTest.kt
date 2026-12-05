@@ -1,7 +1,9 @@
 package com.moczul.ok2curl
 
+import com.moczul.ok2curl.modifier.HeaderModifier
 import okhttp3.CacheControl
 import okhttp3.FormBody
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -193,6 +195,180 @@ class CurlCommandGeneratorTest {
 
         // then
         assertEquals("curl -X POST \"https://github.com/\"", command)
+    }
+
+    @Test
+    fun `should escape single quote in body so the command stays quoted`() {
+        // given
+        val curlGenerator = CurlCommandGenerator(configuration)
+        val json = """{"name":"'s-Hertogenbosch"}"""
+        val request: Request = Request.Builder()
+            .url("http://example.com/")
+            .post(json.toRequestBody("application/json".toMediaType()))
+            .build()
+
+        // when
+        val command = curlGenerator.generate(request)
+
+        // then
+        assertEquals(
+            "curl -X POST -H \"Content-Type:application/json; charset=utf-8\" " +
+                "-d '{\"name\":\"'\\''s-Hertogenbosch\"}' \"http://example.com/\"",
+            command
+        )
+    }
+
+    @Test
+    fun `should escape double quote in header value`() {
+        // given
+        val curlGenerator = CurlCommandGenerator(configuration)
+        val request: Request = Request.Builder()
+            .url("http://example.com/")
+            .header("If-Match", "\"etag-1\"")
+            .build()
+
+        // when
+        val command = curlGenerator.generate(request)
+
+        // then
+        assertEquals("curl -X GET -H \"If-Match:\\\"etag-1\\\"\" \"http://example.com/\"", command)
+    }
+
+    @Test
+    fun `should escape dollar sign in header value`() {
+        // given
+        val curlGenerator = CurlCommandGenerator(configuration)
+        val request: Request = Request.Builder()
+            .url("http://example.com/")
+            .header("Authorization", "Basic \$HOME")
+            .build()
+
+        // when
+        val command = curlGenerator.generate(request)
+
+        // then
+        assertEquals(
+            "curl -X GET -H \"Authorization:Basic \\\$HOME\" \"http://example.com/\"",
+            command
+        )
+    }
+
+    @Test
+    fun `should escape multiple single quotes and preserve backslashes and shell metacharacters in body`() {
+        // given
+        val curlGenerator = CurlCommandGenerator(configuration)
+        val rawBody = """'a'\'b' \n ${'$'}HOME `whoami` "quoted""""
+        val request: Request = Request.Builder()
+            .url("http://example.com/")
+            .post(rawBody.toRequestBody(contentType = null))
+            .build()
+
+        // when
+        val command = curlGenerator.generate(request)
+
+        // then
+        assertEquals(
+            "curl -X POST -d ''\\''a'\\''\\'\\''b'\\'' \\n \$HOME `whoami` \"quoted\"' \"http://example.com/\"",
+            command,
+        )
+    }
+
+    @Test
+    fun `should escape backtick in header value`() {
+        // given
+        val curlGenerator = CurlCommandGenerator(configuration)
+        val request: Request = Request.Builder()
+            .url("http://example.com/")
+            .header("X-Cmd", "`whoami`")
+            .build()
+
+        // when
+        val command = curlGenerator.generate(request)
+
+        // then
+        assertEquals(
+            "curl -X GET -H \"X-Cmd:\\`whoami\\`\" \"http://example.com/\"",
+            command,
+        )
+    }
+
+    @Test
+    fun `should escape backslash and combinations with special characters in header value`() {
+        // given
+        val curlGenerator = CurlCommandGenerator(configuration)
+        val request: Request = Request.Builder()
+            .url("http://example.com/")
+            .header("X-Mixed", "a\\b\\\"c\\\$d\\`e\\")
+            .build()
+
+        // when
+        val command = curlGenerator.generate(request)
+
+        // then
+        assertEquals(
+            "curl -X GET -H \"X-Mixed:a\\\\b\\\\\\\"c\\\\\\\$d\\\\\\`e\\\\\" \"http://example.com/\"",
+            command,
+        )
+    }
+
+    @Test
+    fun `should escape special characters in header name`() {
+        // given
+        val curlGenerator = CurlCommandGenerator(configuration)
+        val request: Request = Request.Builder()
+            .url("http://example.com/")
+            .header("X-\$Name`Test", "value")
+            .build()
+
+        // when
+        val command = curlGenerator.generate(request)
+
+        // then
+        assertEquals(
+            "curl -X GET -H \"X-\\\$Name\\`Test:value\" \"http://example.com/\"",
+            command,
+        )
+    }
+
+    @Test
+    fun `should escape special characters in url`() {
+        // given
+        val curlGenerator = CurlCommandGenerator(configuration)
+        val request: Request = Request.Builder()
+            .url("http://example.com/items?\$filter=name&\$top=10&q=\$(id)")
+            .build()
+
+        // when
+        val command = curlGenerator.generate(request)
+
+        // then
+        assertEquals(
+            "curl -X GET \"http://example.com/items?\\\$filter=name&\\\$top=10&q=\\\$(id)\"",
+            command,
+        )
+    }
+
+    @Test
+    fun `should escape header value produced by header modifier`() {
+        // given
+        val modifier = object : HeaderModifier {
+            override fun matches(header: Header): Boolean = header.name == "Authorization"
+            override fun modify(header: Header): Header = Header(header.name, "Bearer \"\$TOKEN\"")
+        }
+        val curlGenerator = CurlCommandGenerator(Configuration(headerModifiers = listOf(modifier)))
+        val request: Request = Request.Builder()
+            .url("http://example.com/")
+            .header("Authorization", "secret")
+            .build()
+
+        // when
+        val command = curlGenerator.generate(request)
+
+        // then
+        assertEquals(
+            "curl -X GET -H \"Authorization:Bearer \\\"\\\$TOKEN\\\"\" \"http://example.com/\"",
+            command,
+        )
     }
 
     private companion object {
