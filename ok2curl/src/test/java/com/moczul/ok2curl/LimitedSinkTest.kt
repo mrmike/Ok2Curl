@@ -3,20 +3,24 @@ package com.moczul.ok2curl
 import okio.Buffer
 import okio.ByteString.Companion.encodeUtf8
 import okio.buffer
-import org.junit.Assert.assertEquals
-import org.junit.Test
-import java.nio.charset.Charset
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
 
 class LimitedSinkTest {
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test
     fun `should throw exception when limit is 0`() {
-        LimitedSink(Buffer(), 0L)
+        assertThrows(IllegalArgumentException::class.java) {
+            LimitedSink(Buffer(), 0L)
+        }
     }
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test
     fun `should throw exception when limit is negative`() {
-        LimitedSink(Buffer(), -1L)
+        assertThrows(IllegalArgumentException::class.java) {
+            LimitedSink(Buffer(), -1L)
+        }
     }
 
     @Test
@@ -30,7 +34,7 @@ class LimitedSinkTest {
         source.flush()
 
         // then
-        assertEquals("0123456789", limited.readString(Charset.forName("UTF-8")))
+        assertEquals("0123456789", limited.readString(Charsets.UTF_8))
     }
 
     @Test
@@ -48,7 +52,7 @@ class LimitedSinkTest {
         source.flush()
 
         // then
-        assertEquals("0123456789", limited.readString(Charset.forName("UTF-8")))
+        assertEquals("0123456789", limited.readString(Charsets.UTF_8))
     }
 
     @Test
@@ -62,6 +66,6 @@ class LimitedSinkTest {
         source.flush()
 
         // then
-        assertEquals("01234", limited.readString(Charset.forName("UTF-8")))
+        assertEquals("01234", limited.readString(Charsets.UTF_8))
     }
 }

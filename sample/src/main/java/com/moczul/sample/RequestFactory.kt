@@ -11,15 +11,17 @@ object RequestFactory {
     const val TYPE_POST = "type_post"
     const val TYPE_GET_MODIFIED = "type_get_modified"
 
-    private const val NEW_REPO_BODY = "{" +
-            "  \"name\": \"Hello-World\"," +
-            "  \"description\": \"This is your first repository\"," +
-            "  \"homepage\": \"https://github.com\"," +
-            "  \"private\": false," +
-            "  \"has_issues\": true," +
-            "  \"has_wiki\": true," +
-            "  \"has_downloads\": true" +
-            "}"
+    private val NEW_REPO_BODY = """
+        {
+          "name": "Hello-World",
+          "description": "This is your first repository",
+          "homepage": "https://github.com",
+          "private": false,
+          "has_issues": true,
+          "has_wiki": true,
+          "has_downloads": true
+        }
+    """.trimIndent()
 
     private fun sampleGetRequest(): Request {
         return Request.Builder()
